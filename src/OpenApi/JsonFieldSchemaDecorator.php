@@ -130,18 +130,27 @@ class JsonFieldSchemaDecorator implements SchemaFactoryInterface
      * The property schema that replaces a #[JsonSchema] field: an anyOf-only
      * schema keeps only description and anyOf, every other schema becomes an
      * object schema with type, description, properties, required and
-     * additionalProperties (plus anyOf when it has one).
+     * additionalProperties (plus anyOf when it has one). Both keep the
+     * vendor extensions (`x-*`) of the schema's root, e.g. the Jedison options
+     * `x-deactivateNonRequired` or `x-enablePropertiesToggle`; keys of the
+     * field schema win over an extension of the same name.
      *
      * @param array<string, mixed> $jsonSchema
      * @return array<string, mixed>
      */
     private function fieldSchema(array $jsonSchema): array
     {
+        $extensions = array_filter(
+            $jsonSchema,
+            static fn (string|int $key): bool => is_string($key) && str_starts_with($key, 'x-'),
+            ARRAY_FILTER_USE_KEY
+        );
+
         if (isset($jsonSchema['anyOf']) && !isset($jsonSchema['type'])) {
             return [
                 'description' => $jsonSchema['description'] ?? '',
                 'anyOf' => $jsonSchema['anyOf'],
-            ];
+            ] + $extensions;
         }
 
         $fieldSchema = [
@@ -157,7 +166,7 @@ class JsonFieldSchemaDecorator implements SchemaFactoryInterface
             $fieldSchema['anyOf'] = $jsonSchema['anyOf'];
         }
 
-        return $fieldSchema;
+        return $fieldSchema + $extensions;
     }
 
     public function buildSchema(

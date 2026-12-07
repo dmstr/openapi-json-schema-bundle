@@ -237,4 +237,40 @@ final class JsonFieldSchemaDecoratorTest extends TestCase
             self::assertSame($first, self::normalize($decorator->buildSchema(self::ENTITY)));
         }
     }
+
+    public function testVendorExtensionsOfTheFieldSchemaAreKept(): void
+    {
+        file_put_contents($this->schemaDir . '/jsonfieldentity-metadata.json', json_encode([
+            'type' => 'object',
+            'description' => 'Metadata',
+            'x-deactivateNonRequired' => true,
+            'x-enablePropertiesToggle' => true,
+            'properties' => ['source' => ['type' => 'string', 'x-format' => 'color']],
+            '$schema' => 'https://json-schema.org/draft/2020-12/schema',
+            'title' => 'not an extension',
+        ]));
+        file_put_contents($this->schemaDir . '/jsonfieldentity-config.json', json_encode([
+            'description' => 'Config',
+            'anyOf' => [['type' => 'string'], ['type' => 'integer']],
+            'x-format' => 'radios',
+        ]));
+        $decorator = new JsonFieldSchemaDecorator(
+            $this->baseFactory(),
+            $this->createStub(SchemaRegistry::class),
+            new NullLogger(),
+            $this->schemaDir
+        );
+
+        $schema = self::normalize($decorator->buildSchema(self::ENTITY));
+        $metadata = $schema['definitions']['JsonFieldEntity']['properties']['metadataJson'];
+        $config = $schema['definitions']['JsonFieldEntity']['properties']['configJson'];
+
+        self::assertTrue($metadata['x-deactivateNonRequired']);
+        self::assertTrue($metadata['x-enablePropertiesToggle']);
+        self::assertSame('color', $metadata['properties']['source']['x-format']);
+        self::assertArrayNotHasKey('$schema', $metadata);
+        self::assertArrayNotHasKey('title', $metadata);
+        self::assertSame('radios', $config['x-format']);
+        self::assertSame($metadata, $schema['properties']['metadataJson']);
+    }
 }
