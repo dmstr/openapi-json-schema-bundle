@@ -126,6 +126,49 @@ class JsonFieldSchemaDecorator implements SchemaFactoryInterface
         }
     }
 
+    /**
+     * The property schema that replaces a #[JsonSchema] field: an anyOf-only
+     * schema keeps only description and anyOf, every other schema becomes an
+     * object schema with type, description, properties, required and
+     * additionalProperties (plus anyOf when it has one). Both keep the
+     * vendor extensions (`x-*`) of the schema's root, e.g. the Jedison options
+     * `x-deactivateNonRequired` or `x-enablePropertiesToggle`; keys of the
+     * field schema win over an extension of the same name.
+     *
+     * @param array<string, mixed> $jsonSchema
+     * @return array<string, mixed>
+     */
+    private function fieldSchema(array $jsonSchema): array
+    {
+        $extensions = array_filter(
+            $jsonSchema,
+            static fn (string|int $key): bool => is_string($key) && str_starts_with($key, 'x-'),
+            ARRAY_FILTER_USE_KEY
+        );
+
+        if (isset($jsonSchema['anyOf']) && !isset($jsonSchema['type'])) {
+            return [
+                'description' => $jsonSchema['description'] ?? '',
+                'anyOf' => $jsonSchema['anyOf'],
+            ] + $extensions;
+        }
+
+        $fieldSchema = [
+            'type' => $jsonSchema['type'] ?? 'object',
+            'description' => $jsonSchema['description'] ?? '',
+            'properties' => $jsonSchema['properties'] ?? [],
+            'required' => $jsonSchema['required'] ?? [],
+            'additionalProperties' => $jsonSchema['additionalProperties'] ?? false,
+        ];
+
+        // anyOf next to a type (edge case)
+        if (isset($jsonSchema['anyOf'])) {
+            $fieldSchema['anyOf'] = $jsonSchema['anyOf'];
+        }
+
+        return $fieldSchema + $extensions;
+    }
+
     public function buildSchema(
         string $className,
         string $format = 'json',
@@ -193,44 +236,15 @@ class JsonFieldSchemaDecorator implements SchemaFactoryInterface
                     }
 
                     // Replace the property definition with the schema
-                    // Check if this is an anyOf-only schema (no type field)
-                    if (isset($jsonSchema['anyOf']) && !isset($jsonSchema['type'])) {
-                        // For anyOf-only schemas, completely replace with only description and anyOf
-                        // This ensures no type, properties, required, or additionalProperties leak through
-                        $definition['properties'][$propertyName] = [
-                            'description' => $jsonSchema['description'] ?? '',
-                            'anyOf' => $jsonSchema['anyOf']
-                        ];
+                    $definition['properties'][$propertyName] = $this->fieldSchema($jsonSchema);
 
-                        // Log what we're setting for anyOf schema
+                    if (isset($jsonSchema['anyOf']) && !isset($jsonSchema['type'])) {
                         $this->logger->debug('Setting anyOf schema for property', [
                             'className' => $className,
                             'propertyName' => $propertyName,
                             'anyOfCount' => count($jsonSchema['anyOf']),
                             'firstAnyOf' => $jsonSchema['anyOf'][0] ?? null
                         ]);
-
-                        // Explicitly remove any existing conflicting keys that might have been set by base factory
-                        unset(
-                            $definition['properties'][$propertyName]['type'],
-                            $definition['properties'][$propertyName]['properties'],
-                            $definition['properties'][$propertyName]['required'],
-                            $definition['properties'][$propertyName]['additionalProperties']
-                        );
-                    } else {
-                        // For regular object schemas, include all properties
-                        $definition['properties'][$propertyName] = [
-                            'type' => $jsonSchema['type'] ?? 'object',
-                            'description' => $jsonSchema['description'] ?? '',
-                            'properties' => $jsonSchema['properties'] ?? [],
-                            'required' => $jsonSchema['required'] ?? [],
-                            'additionalProperties' => $jsonSchema['additionalProperties'] ?? false
-                        ];
-
-                        // Handle anyOf schemas with type (edge case)
-                        if (isset($jsonSchema['anyOf'])) {
-                            $definition['properties'][$propertyName]['anyOf'] = $jsonSchema['anyOf'];
-                        }
                     }
 
                     $definitions[$key] = $definition;
@@ -297,37 +311,7 @@ class JsonFieldSchemaDecorator implements SchemaFactoryInterface
 
                 // Apply the schema from JSON file
                 if ($jsonSchema !== null) {
-                    // Check if this is an anyOf-only schema (no type field)
-                    if (isset($jsonSchema['anyOf']) && !isset($jsonSchema['type'])) {
-                        // For anyOf-only schemas, completely replace with only description and anyOf
-                        // This ensures no type, properties, required, or additionalProperties leak through
-                        $rootProperties[$propertyName] = [
-                            'description' => $jsonSchema['description'] ?? '',
-                            'anyOf' => $jsonSchema['anyOf']
-                        ];
-
-                        // Explicitly remove any existing conflicting keys that might have been set by base factory
-                        unset(
-                            $rootProperties[$propertyName]['type'],
-                            $rootProperties[$propertyName]['properties'],
-                            $rootProperties[$propertyName]['required'],
-                            $rootProperties[$propertyName]['additionalProperties']
-                        );
-                    } else {
-                        // For regular object schemas, include all properties
-                        $rootProperties[$propertyName] = [
-                            'type' => $jsonSchema['type'] ?? 'object',
-                            'description' => $jsonSchema['description'] ?? '',
-                            'properties' => $jsonSchema['properties'] ?? [],
-                            'required' => $jsonSchema['required'] ?? [],
-                            'additionalProperties' => $jsonSchema['additionalProperties'] ?? false
-                        ];
-
-                        // Handle anyOf schemas with type (edge case)
-                        if (isset($jsonSchema['anyOf'])) {
-                            $rootProperties[$propertyName]['anyOf'] = $jsonSchema['anyOf'];
-                        }
-                    }
+                    $rootProperties[$propertyName] = $this->fieldSchema($jsonSchema);
                 }
             }
 
