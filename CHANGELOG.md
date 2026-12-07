@@ -4,7 +4,7 @@
 
 All notable changes to this bundle are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and the bundle uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.6.1] - 2026-12-07
 
 ### Fixed
 - `JsonFieldSchemaDecorator` keeps the vendor extensions (`x-*`) at the root of a field schema, e.g. the Jedison options `x-deactivateNonRequired` and `x-enablePropertiesToggle`, for object and anyOf-only schemas. Before, only `type`, `description`, `properties`, `required`, `additionalProperties` and `anyOf` reached the OpenAPI document; extensions inside `properties` were kept already. Keys of the field schema win over an extension of the same name.
