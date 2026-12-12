@@ -32,6 +32,11 @@ use Opis\JsonSchema\Validator;
  * the marker interface or `\RuntimeException` and reports the message. An
  * operation without a schema throws a {@see NoInputSchemaException}
  * (`\LogicException`).
+ *
+ * Not covered by either catch style: `validate()` encodes its input to JSON
+ * and lets a `\JsonException` escape when that fails (e.g. invalid UTF-8 or
+ * `NAN`); it is neither a `\RuntimeException` nor an
+ * {@see InputRejectedExceptionInterface}.
  */
 final class InputSchemaValidator
 {
@@ -76,6 +81,7 @@ final class InputSchemaValidator
      *
      * @param array<string,mixed> $data
      *
+     * @throws \JsonException          the input cannot be JSON-encoded (e.g. invalid UTF-8, `NAN`)
      * @throws InputValidationException the input violates the schema (422)
      * @throws NoInputSchemaException   the operation has no input schema
      */

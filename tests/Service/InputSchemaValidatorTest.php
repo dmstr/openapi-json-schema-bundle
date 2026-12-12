@@ -99,6 +99,7 @@ final class InputSchemaValidatorTest extends TestCase
             self::assertInstanceOf(InputRejectedExceptionInterface::class, $e);
             self::assertNotInstanceOf(UnprocessableEntityHttpException::class, $e);
             self::assertSame(422, $e->getStatusCode());
+            self::assertSame([], $e->getHeaders());
             self::assertSame('thing_prune', $e->getOperationName());
             self::assertSame(['/days' => ['Number must be greater than or equal to 1']], $e->getErrors());
             self::assertSame(
@@ -119,6 +120,7 @@ final class InputSchemaValidatorTest extends TestCase
             self::assertInstanceOf(InputRejectedExceptionInterface::class, $e);
             self::assertNotInstanceOf(BadRequestHttpException::class, $e);
             self::assertSame(400, $e->getStatusCode());
+            self::assertSame([], $e->getHeaders());
             self::assertSame('Invalid JSON: Syntax error', $e->getMessage());
             self::assertInstanceOf(\JsonException::class, $e->getPrevious());
         }
@@ -134,6 +136,7 @@ final class InputSchemaValidatorTest extends TestCase
             self::assertInstanceOf(HttpExceptionInterface::class, $e);
             self::assertNotInstanceOf(BadRequestHttpException::class, $e);
             self::assertSame(400, $e->getStatusCode());
+            self::assertSame([], $e->getHeaders());
             self::assertSame('The request body must be a JSON object.', $e->getMessage());
         }
     }
@@ -149,6 +152,35 @@ final class InputSchemaValidatorTest extends TestCase
             self::assertNotInstanceOf(HttpExceptionInterface::class, $e);
             self::assertSame('other_op', $e->getOperationName());
             self::assertSame('No input schema for operation "other_op"', $e->getMessage());
+        }
+    }
+
+    public function testNoSchemaIsThrownByValidateRawToo(): void
+    {
+        $this->expectException(NoInputSchemaException::class);
+        $this->validator->validateRaw('other_op', '{}');
+    }
+
+    public function testErrorMapKeys(): void
+    {
+        try {
+            $this->validator->validate('thing_prune', ['days' => 3, 'all' => true]);
+            self::fail('Expected InputValidationException');
+        } catch (InputValidationException $e) {
+            self::assertSame(['/'], array_keys($e->getErrors()));
+        }
+    }
+
+    public function testUnencodableInputLeaksAJsonException(): void
+    {
+        // Known gap: neither a RuntimeException nor an InputRejectedExceptionInterface
+        try {
+            $this->validator->validate('thing_prune', ['days' => "\xff"]);
+            self::fail('Expected JsonException');
+        } catch (\Throwable $e) {
+            self::assertInstanceOf(\JsonException::class, $e);
+            self::assertNotInstanceOf(\RuntimeException::class, $e);
+            self::assertNotInstanceOf(InputRejectedExceptionInterface::class, $e);
         }
     }
 }

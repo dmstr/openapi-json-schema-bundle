@@ -13,18 +13,17 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 final class InputValidationException extends \RuntimeException implements HttpExceptionInterface, InputRejectedExceptionInterface
 {
     /**
-     * @param array<string,list<string>> $errors JSON pointer to the list of messages
+     * @param array<string,list<string>> $errors data location to the list of messages, see {@see getErrors()}
      */
     public function __construct(
         private readonly string $operationName,
         private readonly array $errors,
-        ?\Throwable $previous = null,
     ) {
         parent::__construct(sprintf(
             'Input validation failed for operation "%s": %s',
             $operationName,
             json_encode($errors, JSON_UNESCAPED_SLASHES)
-        ), 0, $previous);
+        ));
     }
 
     public function getOperationName(): string
@@ -33,7 +32,13 @@ final class InputValidationException extends \RuntimeException implements HttpEx
     }
 
     /**
-     * @return array<string,list<string>> JSON pointer to the list of messages
+     * The keys are the strings of the validator library, not strict RFC 6901
+     * JSON pointers: the root is `"/"`, non-ASCII segments are percent-encoded,
+     * and errors such as a missing required property or an additional property
+     * are reported on `"/"`. The validator reports one error by default, so the
+     * map normally has one entry.
+     *
+     * @return array<string,list<string>> data location to the list of messages
      */
     public function getErrors(): array
     {
