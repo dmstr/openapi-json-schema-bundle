@@ -13,7 +13,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(
     name: 'app:schema:dump',
-    description: 'Dump the unified API configuration schema'
+    description: 'Dump the unified schema of all registered schema providers'
 )]
 class DumpSchemaCommand extends Command
 {
