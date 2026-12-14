@@ -4,7 +4,7 @@
 
 All notable changes to this bundle are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and the bundle uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.7.0] - 2026-12-14
 
 ### Added
 - `InputSchemaValidator::validateRaw()` and `validate()` take an optional third argument `$context` and hand it to the `InputSchemaResolverInterface` chain, so input is validated against a schema a resolver computes per resource instance (e.g. the form of one task, keyed by `id`), not only against the static schema of the operation. Without the argument the behaviour is unchanged.
