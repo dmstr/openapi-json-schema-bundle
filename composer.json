@@ -1,6 +1,6 @@
 {
     "name": "dmstr/openapi-json-schema-bundle",
-    "description": "Symfony bundle for integrating JSON Schema validation with API Platform OpenAPI documentation via dynamic schema aggregation (SchemaRegistry with anyOf merging, #[JsonSchema] attribute, OperationInputSchemaResolver, JedisonGrid decorator).",
+    "description": "JSON Schemas for API Platform 4: typed JSON fields via #[JsonSchema], provider schemas merged into one anyOf schema, per-operation input schemas in OpenAPI with input validation, Jedison grid layout hints.",
     "type": "symfony-bundle",
     "license": "MIT",
     "keywords": [
