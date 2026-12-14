@@ -10,7 +10,7 @@ namespace Dmstr\OpenApiJsonSchema\Interface;
  *
  * Resolvers are collected into a priority-ordered chain
  * ({@see \Dmstr\OpenApiJsonSchema\Service\ChainInputSchemaResolver}); the first
- * resolver that {@see supports()} an operation wins. The default
+ * resolver that {@see supports()} an operation wins. The file resolver
  * {@see \Dmstr\OpenApiJsonSchema\Service\OperationInputSchemaResolver} reads a
  * static schema file; custom resolvers may compute a schema dynamically (for
  * example per resource instance, passed through $context).
