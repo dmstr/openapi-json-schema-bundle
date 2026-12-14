@@ -23,6 +23,11 @@ use Opis\JsonSchema\Validator;
  * input contract the API publishes. Defaults declared in the schema are not
  * applied; callers fall back to their own defaults.
  *
+ * The optional $context is handed to the resolver chain unchanged, so a
+ * resolver that computes a schema per resource instance (e.g. the form of one
+ * task, keyed by `id`) is validated against, not only the static schema of the
+ * operation.
+ *
  * Rejected input throws an {@see InputRejectedExceptionInterface}: a
  * {@see MalformedInputException} (malformed JSON or a body that is not a JSON
  * object, status 400) or an {@see InputValidationException} (schema violation,
@@ -49,13 +54,15 @@ final class InputSchemaValidator
      * Decode a raw JSON request body and validate it. An empty body counts as
      * an empty object.
      *
+     * @param array<string,mixed> $context resolution context for the resolver
+     *                                      chain, e.g. a resource id
      * @return array<string,mixed> the decoded, valid input
      *
      * @throws MalformedInputException  malformed JSON or not a JSON object (400)
      * @throws InputValidationException the input violates the schema (422)
      * @throws NoInputSchemaException   the operation has no input schema
      */
-    public function validateRaw(string $operationName, string $rawJson): array
+    public function validateRaw(string $operationName, string $rawJson, array $context = []): array
     {
         $rawJson = trim($rawJson);
         if ($rawJson === '') {
@@ -71,7 +78,7 @@ final class InputSchemaValidator
             throw new MalformedInputException('The request body must be a JSON object.');
         }
 
-        $this->validatePayload($operationName, $payload);
+        $this->validatePayload($operationName, $payload, $context);
 
         return json_decode($rawJson, true);
     }
@@ -80,24 +87,29 @@ final class InputSchemaValidator
      * Validate already decoded input, e.g. the options of a console command.
      *
      * @param array<string,mixed> $data
+     * @param array<string,mixed> $context resolution context for the resolver
+     *                                      chain, e.g. a resource id
      *
      * @throws \JsonException          the input cannot be JSON-encoded (e.g. invalid UTF-8, `NAN`)
      * @throws InputValidationException the input violates the schema (422)
      * @throws NoInputSchemaException   the operation has no input schema
      */
-    public function validate(string $operationName, array $data): void
+    public function validate(string $operationName, array $data, array $context = []): void
     {
         // json_encode([]) is a JSON list; the input of an operation is an object
         $payload = $data === []
             ? new \stdClass()
             : json_decode(json_encode($data, JSON_THROW_ON_ERROR), false, 512, JSON_THROW_ON_ERROR);
 
-        $this->validatePayload($operationName, $payload);
+        $this->validatePayload($operationName, $payload, $context);
     }
 
-    private function validatePayload(string $operationName, mixed $payload): void
+    /**
+     * @param array<string,mixed> $context
+     */
+    private function validatePayload(string $operationName, mixed $payload, array $context): void
     {
-        $schema = $this->resolver->resolve($operationName);
+        $schema = $this->resolver->resolve($operationName, $context);
         if ($schema === null) {
             throw new NoInputSchemaException($operationName);
         }

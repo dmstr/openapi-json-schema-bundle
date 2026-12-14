@@ -6,6 +6,10 @@ All notable changes to this bundle are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+- `InputSchemaValidator::validateRaw()` and `validate()` take an optional third argument `$context` and hand it to the `InputSchemaResolverInterface` chain, so input is validated against a schema a resolver computes per resource instance (e.g. the form of one task, keyed by `id`), not only against the static schema of the operation. Without the argument the behaviour is unchanged.
+- `LICENSE` file (MIT, as declared in `composer.json`).
+
 ### Changed
 - `InputSchemaValidator` throws its own exceptions in `Dmstr\OpenApiJsonSchema\Exception` instead of Symfony HTTP exceptions: `InputValidationException` (schema violation, 422) carries the operation name and the error list (`getOperationName()`, `getErrors()`, a map of JSON pointer to messages); `MalformedInputException` (malformed JSON or a body that is not a JSON object, 400); `NoInputSchemaException` (`\LogicException`, no schema for the operation) carries the operation name. The first two extend `\RuntimeException` and implement `HttpExceptionInterface` and the marker `InputRejectedExceptionInterface`. Code that catches `UnprocessableEntityHttpException`, `BadRequestHttpException` or their base class `HttpException` around the validator no longer matches; catching `HttpExceptionInterface` or `\RuntimeException` still does. The same holds for configuration keyed by class: entries naming `HttpException` or the two leaf classes in `framework.exceptions` (status, log level; the log level of these errors falls back to the default) or in API Platform's `exception_to_status` no longer apply. Status codes and message texts are unchanged, so REST responses are the same.
 - README restructured into Introduction, Installation, Configuration, Usage and Features; the details moved to `docs/` (configuration, JSON field schemas, schema registry, operation input schemas, input validation, Jedison grid, console commands, upgrading, development). The README no longer calls the features planned and documents which services the application registers itself.
@@ -15,9 +19,6 @@ All notable changes to this bundle are documented here. The format follows [Keep
 ### Fixed
 - `symfony/yaml` is a runtime requirement: the extension loads `config/services.yaml`, and without the package the bundle failed to boot.
 - `app:schema:dump` is registered as a console command; before, `DumpSchemaCommand` had no service definition. `symfony/console` is required for it.
-
-### Added
-- `LICENSE` file (MIT, as declared in `composer.json`).
 
 ## [0.6.1] - 2026-12-07
 
