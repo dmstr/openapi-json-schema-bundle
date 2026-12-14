@@ -25,11 +25,22 @@ final class InputSchemaValidatorTest extends TestCase
         $resolver = new class implements InputSchemaResolverInterface {
             public function supports(string $operationName, array $context = []): bool
             {
-                return $operationName === 'thing_prune';
+                return $operationName === 'thing_prune'
+                    || ($operationName === 'thing_complete' && isset($context['id']));
             }
 
             public function resolve(string $operationName, array $context = []): ?array
             {
+                // a per-instance schema: the required field depends on the id
+                if ($operationName === 'thing_complete' && isset($context['id'])) {
+                    return [
+                        'type' => 'object',
+                        'properties' => [$context['id'] => ['type' => 'string']],
+                        'required' => [$context['id']],
+                        'additionalProperties' => false,
+                    ];
+                }
+
                 return $this->supports($operationName) ? [
                     'type' => 'object',
                     'properties' => ['days' => ['type' => 'integer', 'minimum' => 1]],
@@ -80,6 +91,30 @@ final class InputSchemaValidatorTest extends TestCase
         $this->validator->validate('thing_prune', []);
         $this->validator->validate('thing_prune', ['days' => 30]);
         $this->addToAssertionCount(2);
+    }
+
+    public function testContextSelectsTheSchemaOfTheInstance(): void
+    {
+        self::assertSame(
+            ['a' => 'x'],
+            $this->validator->validateRaw('thing_complete', '{"a": "x"}', ['id' => 'a'])
+        );
+        $this->validator->validate('thing_complete', ['b' => 'x'], ['id' => 'b']);
+
+        $this->expectException(InputValidationException::class);
+        $this->validator->validateRaw('thing_complete', '{"a": "x"}', ['id' => 'b']);
+    }
+
+    public function testDecodedInputIsValidatedAgainstTheSchemaOfTheInstance(): void
+    {
+        $this->expectException(InputValidationException::class);
+        $this->validator->validate('thing_complete', ['a' => 'x'], ['id' => 'b']);
+    }
+
+    public function testWithoutContextThePerInstanceSchemaIsNotResolved(): void
+    {
+        $this->expectException(NoInputSchemaException::class);
+        $this->validator->validateRaw('thing_complete', '{"a": "x"}');
     }
 
     public function testOperationWithoutSchemaIsALogicError(): void
