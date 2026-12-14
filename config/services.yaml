@@ -52,6 +52,10 @@ services:
     Dmstr\OpenApiJsonSchema\Service\InputSchemaValidator:
         public: true
 
+    # Prints the merged schema of the SchemaRegistry (app:schema:dump); the
+    # console.command tag comes from autoconfiguration of #[AsCommand].
+    Dmstr\OpenApiJsonSchema\Command\DumpSchemaCommand: ~
+
     # Auto-register schema providers
     _instanceof:
         Dmstr\OpenApiJsonSchema\Interface\SchemaProviderInterface:

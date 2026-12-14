@@ -5,12 +5,16 @@ declare(strict_types=1);
 
 namespace Dmstr\OpenApiJsonSchema\Tests\DependencyInjection;
 
+use Dmstr\OpenApiJsonSchema\Command\DumpSchemaCommand;
 use Dmstr\OpenApiJsonSchema\DependencyInjection\OpenApiJsonSchemaExtension;
 use Dmstr\OpenApiJsonSchema\Interface\InputSchemaResolverInterface;
 use Dmstr\OpenApiJsonSchema\Service\ChainInputSchemaResolver;
 use Dmstr\OpenApiJsonSchema\Service\InputSchemaValidator;
 use Dmstr\OpenApiJsonSchema\Service\SchemaRegistry;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\DependencyInjection\Compiler\ResolveClassPass;
+use Symfony\Component\DependencyInjection\Compiler\ResolveInstanceofConditionalsPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
@@ -25,6 +29,18 @@ final class OpenApiJsonSchemaExtensionTest extends TestCase
         (new OpenApiJsonSchemaExtension())->load([$config], $container);
 
         return $container;
+    }
+
+    public function testRegistersTheDumpCommandForAutoconfiguration(): void
+    {
+        $container = new ContainerBuilder();
+        // FrameworkBundle registers the same rule for every console command
+        $container->registerForAutoconfiguration(Command::class)->addTag('console.command');
+        (new OpenApiJsonSchemaExtension())->load([], $container);
+        (new ResolveClassPass())->process($container);
+        (new ResolveInstanceofConditionalsPass())->process($container);
+
+        self::assertTrue($container->getDefinition(DumpSchemaCommand::class)->hasTag('console.command'));
     }
 
     public function testRegistersRegistryChainAndValidator(): void
