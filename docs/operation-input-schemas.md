@@ -17,7 +17,7 @@ App\Schema\TenantInputSchemaResolver:
     tags: [{ name: dmstr_openapi_json_schema.input_resolver, priority: 10 }]
 ```
 
-The chain is queried without context when the OpenAPI document is built and when `InputSchemaValidator` validates, so a dynamic resolver returns a representative schema or null there and passes the per-instance schema through its own channel.
+The OpenAPI document is built without context, so a dynamic resolver returns a representative schema or null there. `InputSchemaValidator` hands its optional `$context` to the chain, so input can be validated against the per-instance schema, see [input-validation.md](input-validation.md).
 
 ## The file resolver
 

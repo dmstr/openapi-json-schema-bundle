@@ -18,6 +18,14 @@ $validator->validate('book_edition_publish', ['edition' => 2, 'dryRun' => true])
 
 `validateRaw()` returns the decoded body as an associative array. Defaults declared in the schema are not applied; the caller falls back to its own defaults.
 
+Both methods take an optional third argument `$context` and hand it unchanged to the resolver chain, for resolvers that compute a schema per resource instance:
+
+```php
+$input = $validator->validateRaw('task_complete', $request->getContent(), ['id' => $taskId]);
+```
+
+Without it every resolver is asked with an empty context; the file resolver ignores the context either way.
+
 ## Exceptions
 
 | Exception | When | Status |
