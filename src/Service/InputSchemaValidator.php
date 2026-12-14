@@ -5,11 +5,13 @@ declare(strict_types=1);
 
 namespace Dmstr\OpenApiJsonSchema\Service;
 
+use Dmstr\OpenApiJsonSchema\Exception\InputRejectedExceptionInterface;
+use Dmstr\OpenApiJsonSchema\Exception\InputValidationException;
+use Dmstr\OpenApiJsonSchema\Exception\MalformedInputException;
+use Dmstr\OpenApiJsonSchema\Exception\NoInputSchemaException;
 use Dmstr\OpenApiJsonSchema\Interface\InputSchemaResolverInterface;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
-use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 /**
  * Validates the input of an operation against the JSON-Schema the
@@ -21,9 +23,20 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
  * input contract the API publishes. Defaults declared in the schema are not
  * applied; callers fall back to their own defaults.
  *
- * Errors are HTTP exceptions (400 malformed JSON, 422 schema violation), which
- * API Platform turns into problem responses; a console command reports their
- * message.
+ * Rejected input throws an {@see InputRejectedExceptionInterface}: a
+ * {@see MalformedInputException} (malformed JSON or a body that is not a JSON
+ * object, status 400) or an {@see InputValidationException} (schema violation,
+ * status 422, with the operation name and the error list as data). Both are
+ * `\RuntimeException`s and implement `HttpExceptionInterface`, so API Platform
+ * turns them into problem responses with that status; a console command catches
+ * the marker interface or `\RuntimeException` and reports the message. An
+ * operation without a schema throws a {@see NoInputSchemaException}
+ * (`\LogicException`).
+ *
+ * Not covered by either catch style: `validate()` encodes its input to JSON
+ * and lets a `\JsonException` escape when that fails (e.g. invalid UTF-8 or
+ * `NAN`); it is neither a `\RuntimeException` nor an
+ * {@see InputRejectedExceptionInterface}.
  */
 final class InputSchemaValidator
 {
@@ -37,6 +50,10 @@ final class InputSchemaValidator
      * an empty object.
      *
      * @return array<string,mixed> the decoded, valid input
+     *
+     * @throws MalformedInputException  malformed JSON or not a JSON object (400)
+     * @throws InputValidationException the input violates the schema (422)
+     * @throws NoInputSchemaException   the operation has no input schema
      */
     public function validateRaw(string $operationName, string $rawJson): array
     {
@@ -48,10 +65,10 @@ final class InputSchemaValidator
         try {
             $payload = json_decode($rawJson, false, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
-            throw new BadRequestHttpException('Invalid JSON: '.$e->getMessage(), $e);
+            throw new MalformedInputException('Invalid JSON: '.$e->getMessage(), $e);
         }
         if (!$payload instanceof \stdClass) {
-            throw new BadRequestHttpException('The request body must be a JSON object.');
+            throw new MalformedInputException('The request body must be a JSON object.');
         }
 
         $this->validatePayload($operationName, $payload);
@@ -63,6 +80,10 @@ final class InputSchemaValidator
      * Validate already decoded input, e.g. the options of a console command.
      *
      * @param array<string,mixed> $data
+     *
+     * @throws \JsonException          the input cannot be JSON-encoded (e.g. invalid UTF-8, `NAN`)
+     * @throws InputValidationException the input violates the schema (422)
+     * @throws NoInputSchemaException   the operation has no input schema
      */
     public function validate(string $operationName, array $data): void
     {
@@ -78,7 +99,7 @@ final class InputSchemaValidator
     {
         $schema = $this->resolver->resolve($operationName);
         if ($schema === null) {
-            throw new \LogicException(sprintf('No input schema for operation "%s"', $operationName));
+            throw new NoInputSchemaException($operationName);
         }
 
         $result = (new Validator())->validate(
@@ -86,11 +107,9 @@ final class InputSchemaValidator
             json_decode(json_encode($schema, JSON_THROW_ON_ERROR), false, 512, JSON_THROW_ON_ERROR)
         );
         if (!$result->isValid()) {
-            throw new UnprocessableEntityHttpException(sprintf(
-                'Input validation failed for operation "%s": %s',
-                $operationName,
-                json_encode((new ErrorFormatter())->format($result->error()), JSON_UNESCAPED_SLASHES)
-            ));
+            /** @var array<string,list<string>> $errors */
+            $errors = (new ErrorFormatter())->format($result->error());
+            throw new InputValidationException($operationName, $errors);
         }
     }
 }

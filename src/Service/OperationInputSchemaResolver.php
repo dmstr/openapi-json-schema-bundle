@@ -18,10 +18,10 @@ use Dmstr\OpenApiJsonSchema\Interface\InputSchemaResolverInterface;
  *      `<basePath>/ref-project-scan-input.json`.
  *
  * Single source of truth for two consumers:
- *   - {@see \App\OpenApi\OperationInputSchemaDecorator} injects the schema as
- *     the operation's OpenAPI `requestBody`.
- *   - {@see \App\Service\JobQueueService} validates incoming request bodies
- *     against the same schema before dispatching a job.
+ *   - {@see \Dmstr\OpenApiJsonSchema\OpenApi\OperationInputSchemaDecorator}
+ *     injects the schema as the operation's OpenAPI `requestBody`.
+ *   - {@see InputSchemaValidator} validates incoming request bodies and decoded
+ *     input against the same schema.
  */
 final class OperationInputSchemaResolver implements InputSchemaResolverInterface
 {
