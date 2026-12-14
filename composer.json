@@ -27,6 +27,7 @@
         "api-platform/json-schema": "^4.2",
         "api-platform/metadata": "^4.2",
         "api-platform/openapi": "^4.2",
+        "api-platform/symfony": "^4.2",
         "psr/log": "^3.0",
         "psr/cache": "^3.0",
         "symfony/http-kernel": "^7.0",
