@@ -31,7 +31,7 @@ The attribute is read from the resource class of the schema being built. A prope
 
 1. If the resource class implements `Interface\JsonSchemaProviderInterface`, the decorator calls the static `getJsonSchema($schemaName)`. It receives the schema name, not the property name. A returned array is used.
 2. Otherwise, or when it returns null, the file `{schema_base_path}/{class}-{schemaName}.json` is loaded. `{class}` is the short class name in lowercase without separators: `Customer` gives `customer-metadata.json`, `ApiConfiguration` gives `apiconfiguration-config.json`.
-3. Without a file the property keeps API Platform's schema; the decorator logs this at level `debug`. A file that is not valid JSON is skipped as well.
+3. Without a file, or with a file that is not valid JSON, the property keeps API Platform's schema. In the definitions the decorator logs a missing file at level `debug` and invalid JSON at level `warning`; root-level properties are skipped silently.
 
 `getJsonSchema()` is the hook for schemas that are computed at runtime, for example from the [schema registry](schema-registry.md). Because the method is static, the decorator offers the registry as `JsonFieldSchemaDecorator::getSchemaRegistry()`; it returns null until the decorator has been created.
 
@@ -46,6 +46,6 @@ The decorator does not copy the schema as it is; it builds the property schema f
 
 In both cases the vendor extensions at the schema's root (`x-*`, e.g. the Jedison options `x-deactivateNonRequired` or `x-enablePropertiesToggle`) are kept; a keyword of the table wins over an extension of the same name. All other root keywords are dropped, among them `$schema`, `$id`, `title`, `items` and `$defs`/`definitions`, so a schema file must not rely on a `$ref` into its own definitions. Keywords inside `properties` are kept unchanged.
 
-The decorator also removes a snake_case property ending in `_json` when the camelCase property exists as well (`metadata_json` next to `metadataJson`), so the API shows one name.
+Within the definitions, the decorator also removes a snake_case property ending in `_json` when the camelCase property exists as well (`metadata_json` next to `metadataJson`), so the API shows one name.
 
 See also: [schema-registry.md](schema-registry.md), [jedison-grid.md](jedison-grid.md), [configuration.md](configuration.md)

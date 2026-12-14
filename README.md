@@ -8,15 +8,17 @@ JSON Schemas for API Platform 4. JSON columns get their real structure in the Op
 
 ## Installation
 
-Requirements: PHP >= 8.4, Symfony 7 with FrameworkBundle, Console and Yaml, API Platform 4.2 (`api-platform/json-schema`, `metadata`, `openapi`), `opis/json-schema` 2.6.
+Requirements: PHP >= 8.4, Symfony 7 with FrameworkBundle, Console and Yaml, API Platform 4.2 with its Symfony bundle (`api-platform/symfony`, also part of `api-platform/core`), whose schema and OpenAPI factories the decorators extend, `opis/json-schema` 2.6.
 
 ```bash
 composer require dmstr/openapi-json-schema-bundle
 ```
 
-Symfony Flex registers the bundle. Without Flex, add it to `config/bundles.php`:
+Symfony Flex registers the bundle. Without Flex, add it to `config/bundles.php` after the bundles it needs:
 
 ```php
+Symfony\Bundle\FrameworkBundle\FrameworkBundle::class => ['all' => true],
+ApiPlatform\Symfony\Bundle\ApiPlatformBundle::class => ['all' => true],
 Dmstr\OpenApiJsonSchema\OpenApiJsonSchemaBundle::class => ['all' => true],
 ```
 
@@ -93,7 +95,7 @@ $input = $this->inputSchemaValidator->validateRaw('book_edition_publish', $reque
 - Per-operation input schemas from entity-local or path-convention files, extensible by a priority-ordered resolver chain ([docs/operation-input-schemas.md](docs/operation-input-schemas.md))
 - Input schemas published as OpenAPI request body, or as query parameters for GET and DELETE ([docs/operation-input-schemas.md](docs/operation-input-schemas.md))
 - One validator for REST bodies and CLI options, with own exceptions for 400 and 422 ([docs/input-validation.md](docs/input-validation.md))
-- Jedison grid layout hints (`x-format`, `x-grid`) on every object schema ([docs/jedison-grid.md](docs/jedison-grid.md))
+- Jedison grid layout hints (`x-format`, `x-grid`) on every schema with properties ([docs/jedison-grid.md](docs/jedison-grid.md))
 - `app:schema:dump` prints the merged provider schema ([docs/console-commands.md](docs/console-commands.md))
 
 ## Documentation

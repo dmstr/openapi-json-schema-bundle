@@ -23,10 +23,10 @@ use Opis\JsonSchema\Validator;
  * input contract the API publishes. Defaults declared in the schema are not
  * applied; callers fall back to their own defaults.
  *
- * The optional $context is handed to the resolver chain unchanged, so a
- * resolver that computes a schema per resource instance (e.g. the form of one
- * task, keyed by `id`) is validated against, not only the static schema of the
- * operation.
+ * The optional $context is handed to the resolver chain unchanged, so input
+ * can be validated against the schema a resolver computes per resource
+ * instance (e.g. the form of one task, keyed by `id`), not only against the
+ * static schema of the operation.
  *
  * Rejected input throws an {@see InputRejectedExceptionInterface}: a
  * {@see MalformedInputException} (malformed JSON or a body that is not a JSON
