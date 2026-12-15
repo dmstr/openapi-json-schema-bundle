@@ -12,8 +12,10 @@ use Dmstr\OpenApiJsonSchema\Interface\InputSchemaResolverInterface;
  *
  * The first member that {@see supports()} an operation resolves it. Members are
  * injected via the `dmstr_openapi_json_schema.input_resolver` tag; higher tag
- * priority is tried first. The default file resolver is registered at a low
- * priority so custom (e.g. dynamic, per-instance) resolvers can take precedence.
+ * priority is tried first. The bundle registers no member itself: the
+ * application tags the file resolver {@see OperationInputSchemaResolver},
+ * usually at priority 0, so custom (e.g. dynamic, per-instance) resolvers can
+ * take precedence. Without members every operation resolves to null.
  */
 final class ChainInputSchemaResolver implements InputSchemaResolverInterface
 {

@@ -35,7 +35,7 @@ interface SchemaProviderInterface
     /**
      * Get a unique name for this schema provider
      *
-     * @return string Unique identifier (e.g., 'basecamp2', 'github', 'gitlab')
+     * @return string Unique identifier (e.g., 'github', 'gitlab')
      */
     public function getName(): string;
 

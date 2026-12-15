@@ -40,6 +40,8 @@ services:
     # Input-schema resolver chain: pluggable per-operation input schemas.
     # Members are tagged `dmstr_openapi_json_schema.input_resolver` (higher
     # priority tried first); the interface alias makes the chain the default.
+    # The bundle tags no member: the application registers
+    # OperationInputSchemaResolver and OperationInputSchemaDecorator itself.
     Dmstr\OpenApiJsonSchema\Service\ChainInputSchemaResolver:
         arguments:
             $resolvers: !tagged_iterator { tag: dmstr_openapi_json_schema.input_resolver }
@@ -52,7 +54,13 @@ services:
     Dmstr\OpenApiJsonSchema\Service\InputSchemaValidator:
         public: true
 
-    # Auto-register schema providers
+    # Prints the merged schema of the SchemaRegistry (app:schema:dump); the
+    # console.command tag comes from autoconfiguration of #[AsCommand].
+    Dmstr\OpenApiJsonSchema\Command\DumpSchemaCommand: ~
+
+    # Applies only to services defined in this file. Providers of the
+    # application or of other bundles are tagged there, by an _instanceof rule
+    # in their own services.yaml or an explicit tag.
     _instanceof:
         Dmstr\OpenApiJsonSchema\Interface\SchemaProviderInterface:
             tags: ['dmstr_openapi_json_schema.provider']

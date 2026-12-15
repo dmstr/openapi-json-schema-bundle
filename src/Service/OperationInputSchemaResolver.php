@@ -11,11 +11,12 @@ use Dmstr\OpenApiJsonSchema\Interface\InputSchemaResolverInterface;
  * Resolves an API Platform operation name to its JSON-Schema input file.
  *
  * Two resolution strategies, tried in order:
- *   1. Entity-local: operation `ref_project_scan` → split at last `_` to get
- *      verb `scan` and entity stem `ref_project` → StudlyCase `RefProject` →
- *      scan each registered entity root for `**\/RefProject/scan.input.json`.
- *   2. Path-convention (fallback): operation `ref_project_scan` →
- *      `<basePath>/ref-project-scan-input.json`.
+ *   1. Entity-local: operation `book_edition_publish` → split at last `_` to
+ *      get verb `publish` and entity stem `book_edition` → StudlyCase
+ *      `BookEdition` → scan each registered entity root for
+ *      `**\/BookEdition/publish.input.json`.
+ *   2. Path-convention (fallback): operation `book_edition_publish` →
+ *      `<basePath>/book-edition-publish-input.json`.
  *
  * Single source of truth for two consumers:
  *   - {@see \Dmstr\OpenApiJsonSchema\OpenApi\OperationInputSchemaDecorator}

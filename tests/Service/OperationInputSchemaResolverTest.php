@@ -34,15 +34,15 @@ final class OperationInputSchemaResolverTest extends TestCase
     public function testEntityLocalResolutionHits(): void
     {
         $entityRoot = $this->tempRoot.'/entity';
-        $this->writeFile($entityRoot.'/Refs/RefProject/scan.input.json', '{}');
+        $this->writeFile($entityRoot.'/Catalog/BookEdition/publish.input.json', '{}');
 
         $resolver = new OperationInputSchemaResolver(
             schemaBasePaths: [],
             entityResolutionRoots: [[$entityRoot, 'App\\Entity']],
         );
 
-        $resolved = $resolver->getSchemaFile('ref_project_scan');
-        self::assertSame($entityRoot.'/Refs/RefProject/scan.input.json', $resolved);
+        $resolved = $resolver->getSchemaFile('book_edition_publish');
+        self::assertSame($entityRoot.'/Catalog/BookEdition/publish.input.json', $resolved);
     }
 
     public function testFallbackToPathConvention(): void
@@ -73,31 +73,31 @@ final class OperationInputSchemaResolverTest extends TestCase
     {
         $entityRoot = $this->tempRoot.'/entity';
         $baseRoot = $this->tempRoot.'/schemas';
-        $this->writeFile($entityRoot.'/Refs/RefProject/scan.input.json', '{"src":"entity"}');
-        $this->writeFile($baseRoot.'/ref-project-scan-input.json', '{"src":"base"}');
+        $this->writeFile($entityRoot.'/Catalog/BookEdition/publish.input.json', '{"src":"entity"}');
+        $this->writeFile($baseRoot.'/book-edition-publish-input.json', '{"src":"base"}');
 
         $resolver = new OperationInputSchemaResolver(
             schemaBasePaths: [$baseRoot],
             entityResolutionRoots: [[$entityRoot, 'App\\Entity']],
         );
 
-        $resolved = $resolver->getSchemaFile('ref_project_scan');
-        self::assertSame($entityRoot.'/Refs/RefProject/scan.input.json', $resolved);
+        $resolved = $resolver->getSchemaFile('book_edition_publish');
+        self::assertSame($entityRoot.'/Catalog/BookEdition/publish.input.json', $resolved);
     }
 
     public function testCachesLookupResultAcrossCalls(): void
     {
         $entityRoot = $this->tempRoot.'/entity';
-        $this->writeFile($entityRoot.'/Refs/RefProject/scan.input.json', '{}');
+        $this->writeFile($entityRoot.'/Catalog/BookEdition/publish.input.json', '{}');
 
         $resolver = new OperationInputSchemaResolver(
             schemaBasePaths: [],
             entityResolutionRoots: [[$entityRoot, 'App\\Entity']],
         );
 
-        $first = $resolver->getSchemaFile('ref_project_scan');
-        unlink($entityRoot.'/Refs/RefProject/scan.input.json');
-        $second = $resolver->getSchemaFile('ref_project_scan');
+        $first = $resolver->getSchemaFile('book_edition_publish');
+        unlink($entityRoot.'/Catalog/BookEdition/publish.input.json');
+        $second = $resolver->getSchemaFile('book_edition_publish');
 
         self::assertSame($first, $second, 'Cached lookup must survive filesystem changes within a single resolver lifetime.');
     }
@@ -111,14 +111,14 @@ final class OperationInputSchemaResolverTest extends TestCase
     public function testLoadSchemaReturnsDecodedArray(): void
     {
         $entityRoot = $this->tempRoot.'/entity';
-        $this->writeFile($entityRoot.'/Refs/RefTodo/sync.input.json', '{"type":"object","required":["id"]}');
+        $this->writeFile($entityRoot.'/Catalog/BookLoan/renew.input.json', '{"type":"object","required":["id"]}');
 
         $resolver = new OperationInputSchemaResolver(
             schemaBasePaths: [],
             entityResolutionRoots: [[$entityRoot, 'App\\Entity']],
         );
 
-        $schema = $resolver->loadSchema('ref_todo_sync');
+        $schema = $resolver->loadSchema('book_loan_renew');
         self::assertNotNull($schema);
         self::assertSame('object', $schema['type']);
         self::assertTrue($resolver->isRequired($schema));
